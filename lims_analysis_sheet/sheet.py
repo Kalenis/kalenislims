@@ -1281,6 +1281,45 @@ class AnalysisSheet(Workflow, ModelSQL, ModelView):
                 'report': False,
                 })
 
+    @classmethod
+    def annul_sheets_without_pending_lines(cls, notebook_lines):
+        '''
+        Annul the draft and active sheets of the given notebook lines
+        where all the lines are annulled
+        '''
+        pool = Pool()
+        Config = pool.get('lims.configuration')
+        Data = pool.get('lims.interface.data')
+
+        if not Config(1).analysis_sheet_auto_annul:
+            return
+
+        keys = set()
+        for nb_line in notebook_lines:
+            template_id = nb_line.get_analysis_sheet_template()
+            if template_id:
+                keys.add((template_id, nb_line.fraction.sample.number))
+        sheets = set()
+        for template_id, sample_number in keys:
+            sheets.update(cls.search([
+                ('template', '=', template_id),
+                ('state', 'in', ['draft', 'active']),
+                ('samples', 'ilike', '%%%s%%' % sample_number),
+                ]))
+
+        to_annul = []
+        for sheet in sheets:
+            with Transaction().set_context(
+                    lims_interface_table=sheet.compilation.table.id):
+                lines = Data.search([
+                    ('compilation', '=', sheet.compilation.id),
+                    ('notebook_line', '!=', None),
+                    ])
+                if lines and all(l.notebook_line.annulled for l in lines):
+                    to_annul.append(sheet)
+        if to_annul:
+            cls.annul(to_annul)
+
     def get_new_compilation(self, defaults={}):
         Compilation = Pool().get('lims.interface.compilation')
         self.template.check_interface_ready()

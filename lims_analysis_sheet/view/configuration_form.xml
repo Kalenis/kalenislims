@@ -13,5 +13,9 @@
             <label name="analysis_sheet_annul_notebook_lines"/>
             <field name="analysis_sheet_annul_notebook_lines"/>
         </group>
+        <group id="analysis_sheet_auto_annul" colspan="2" col="2">
+            <label name="analysis_sheet_auto_annul"/>
+            <field name="analysis_sheet_auto_annul"/>
+        </group>
     </xpath>
 </data>

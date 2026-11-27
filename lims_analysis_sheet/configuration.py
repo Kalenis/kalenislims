@@ -22,6 +22,10 @@ class Configuration(metaclass=PoolMeta):
         'Update draft sheets when planning analyzes')
     analysis_sheet_annul_notebook_lines = fields.Boolean(
         'Annul lines in the Notebook when annulling Analysis Sheets')
+    analysis_sheet_auto_annul = fields.Boolean(
+        'Annul Analysis Sheets when all their lines are annulled',
+        help='Draft and active analysis sheets are annulled when the last '
+        'pending line in the Notebook is annulled.')
 
     @staticmethod
     def default_planification_update_draft_sheet():
@@ -29,6 +33,10 @@ class Configuration(metaclass=PoolMeta):
 
     @staticmethod
     def default_analysis_sheet_annul_notebook_lines():
+        return False
+
+    @staticmethod
+    def default_analysis_sheet_auto_annul():
         return False
 
     @classmethod

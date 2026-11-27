@@ -153,6 +153,14 @@
             <field name="act_window" ref="act_analysis_sheet_list"/>
         </record>
         <record model="ir.action.act_window.domain"
+                id="act_analysis_sheet_list_domain_annulled">
+            <field name="name">Annulled</field>
+            <field name="sequence" eval="50"/>
+            <field name="domain"
+                eval="[('state', '=', 'annulled')]" pyson="1"/>
+            <field name="act_window" ref="act_analysis_sheet_list"/>
+        </record>
+        <record model="ir.action.act_window.domain"
                 id="act_analysis_sheet_list_domain_all">
             <field name="name">All</field>
             <field name="sequence" eval="9999"/>

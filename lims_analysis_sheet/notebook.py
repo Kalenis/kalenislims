@@ -102,11 +102,17 @@ class NotebookLine(metaclass=PoolMeta):
 
     @classmethod
     def write(cls, *args):
+        AnalysisSheet = Pool().get('lims.analysis_sheet')
         super().write(*args)
         actions = iter(args)
+        annulled_lines = []
         for lines, vals in zip(actions, actions):
             if 'annulled' in vals:
                 cls.update_analysis_sheet_line(lines, vals['annulled'])
+                if vals['annulled']:
+                    annulled_lines.extend(lines)
+        if annulled_lines:
+            AnalysisSheet.annul_sheets_without_pending_lines(annulled_lines)
 
     @staticmethod
     def update_analysis_sheet_line(nb_lines, annulled):
