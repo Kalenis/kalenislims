@@ -16,7 +16,7 @@ from collections import defaultdict
 from trytond.model import ModelSQL, ModelView, fields
 from trytond.pool import Pool, PoolMeta
 from trytond.transaction import Transaction
-from trytond.tools import cursor_dict, grouped_slice
+from trytond.tools import cursor_dict, grouped_slice, reduce_ids
 from trytond.pyson import PYSONEncoder, Eval
 from trytond.rpc import RPC
 from trytond.exceptions import UserError
@@ -748,8 +748,15 @@ class Data(ModelSQL, ModelView):
         if compilation_ids is None:
             compilation_ids = set()
             if records:
-                compilation_ids = {
-                    r.compilation.id for r in records if r.compilation}
+                # Read from the table: the transaction cache is keyed by id
+                # and may hold rows of another interface table
+                sql_table = cls.get_sql_table()
+                cursor = Transaction().connection.cursor()
+                for sub_ids in grouped_slice([r.id for r in records]):
+                    cursor.execute(*sql_table.select(
+                        sql_table.compilation,
+                        where=reduce_ids(sql_table.id, sub_ids)))
+                    compilation_ids.update(x for x, in cursor if x)
         else:
             compilation_ids = {c for c in compilation_ids if c}
         if not compilation_ids:
@@ -793,6 +800,7 @@ class Data(ModelSQL, ModelView):
             cursor.execute(*query)
             ids.append(cursor.fetchone()[0])
         records = cls.browse(ids)
+        cls._clear_cache(records)
         cls.update_formulas(records)
         return records
 
@@ -818,12 +826,18 @@ class Data(ModelSQL, ModelView):
 
         # Values read before the update (e.g. by the editable check) would
         # make update_formulas compute with the previous values
-        for record in all_records:
+        cls._clear_cache(all_records)
+        cls.update_formulas(all_records)
+
+    @classmethod
+    def _clear_cache(cls, records):
+        # The cache is keyed by id only, so rows read from another interface
+        # table (e.g. by REFERENCE_VALUE) can shadow these records
+        for record in records:
             record._local_cache.pop(record.id, None)
         for cache in Transaction().cache.values():
             if cls.__name__ in cache:
                 del cache[cls.__name__]
-        cls.update_formulas(all_records)
 
     @classmethod
     def update_formulas(cls, records=None):
