@@ -2190,13 +2190,15 @@ class Compilation(Workflow, ModelSQL, ModelView):
                         data[nl_field] = getattr(line, alias, None)
                         if nl_field == 'result' and data[nl_field] is not None:
                             if not nb_line.significant_digits:
-                                decimals = (decimals_column and getattr(line,
-                                    decimals_column) or nb_line.decimals)
+                                decimals = cls._get_line_decimals(line,
+                                    decimals_column)
                                 result = round(float(data[nl_field]), decimals)
                                 data[nl_field] = format(result,
                                     '.{}f'.format(decimals))
                         if nl_field == 'result_modifier' and data[nl_field]:
                             data[nl_field] = data[nl_field].id
+                    if 'decimals' in data and data['decimals'] is None:
+                        del data['decimals']
                     translation_data = defaultdict(dict)
                     for alias, nl_field in translation_fields.items():
                         value = getattr(line, alias, None)
@@ -2231,6 +2233,31 @@ class Compilation(Workflow, ModelSQL, ModelView):
                         notebook_lines.append(nb_line)
             Sample.update_samples_state(list(sample_ids))
             NotebookLine.update_referrals_state(notebook_lines)
+
+    @classmethod
+    def _get_line_decimals(cls, line, decimals_column):
+        pool = Pool()
+        Typification = pool.get('lims.typification')
+
+        decimals = None
+        if decimals_column:
+            decimals = getattr(line, decimals_column, None)
+        nb_line = line.notebook_line
+        if decimals is None:
+            decimals = nb_line.decimals
+        if decimals is None:
+            typification = Typification.get_valid_typification(
+                nb_line.notebook.product_type.id,
+                nb_line.notebook.matrix.id,
+                nb_line.analysis.id, nb_line.method.id,
+                nb_line.laboratory and nb_line.laboratory.id or None)
+            if typification:
+                decimals = typification.calc_decimals
+        if decimals is None:
+            raise UserError(gettext(
+                'lims_interface.msg_line_missing_decimals',
+                notebook_line=nb_line.rec_name))
+        return int(decimals)
 
     @classmethod
     def _allow_confirm_line(cls, line):

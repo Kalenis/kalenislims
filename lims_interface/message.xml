@@ -52,5 +52,8 @@
         <record model="ir.message" id="missing_required_field">
             <field name="text">The "%(field)s" field is required.</field>
         </record>
+        <record model="ir.message" id="msg_line_missing_decimals">
+            <field name="text">Cannot confirm the result of notebook line "%(notebook_line)s" because it has no decimals defined.</field>
+        </record>
     </data>
 </tryton>
