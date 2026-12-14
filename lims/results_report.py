@@ -1364,7 +1364,14 @@ class ResultsReportVersionDetail(Workflow, ModelSQL, ModelView):
     @ModelView.button
     @Workflow.transition('released')
     def release(cls, details):
-        ResultsSample = Pool().get('lims.results_report.version.detail.sample')
+        pool = Pool()
+        ResultsSample = pool.get('lims.results_report.version.detail.sample')
+        Entry = pool.get('lims.entry')
+
+        Entry.lock_entries_state(list(set(
+            s.notebook.fraction.sample.entry.id
+            for detail in details for s in detail.samples)))
+
         for detail in details:
             # delete samples from previous valid version
             old_samples = ResultsSample.search([

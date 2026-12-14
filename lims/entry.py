@@ -756,6 +756,20 @@ class Entry(Workflow, ModelSQL, ModelView):
             Sample.update_samples_state(sample_ids)
 
     @classmethod
+    def lock_entries_state(cls, entry_ids):
+        '''Serialize concurrent transactions that compute the state of the
+        same entries: the row update makes a concurrent transaction wait and
+        then fail with a serialization error, so it is retried with a
+        snapshot that includes the changes of the first one.'''
+        if not entry_ids:
+            return
+        cursor = Transaction().connection.cursor()
+        table = cls.__table__()
+        cursor.execute(*table.update(
+                [table.write_date], [table.write_date],
+                where=table.id.in_(sorted(set(entry_ids)))))
+
+    @classmethod
     def update_entries_state(cls, entry_ids):
         cursor = Transaction().connection.cursor()
         pool = Pool()
