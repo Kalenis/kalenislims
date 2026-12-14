@@ -343,11 +343,27 @@ class Sale(metaclass=PoolMeta):
 
     @classmethod
     def copy(cls, sales, default=None):
+        cls.check_copy_access()
         if default is None:
             default = {}
         current_default = default.copy()
         current_default['services_completed_manual'] = False
         return super().copy(sales, default=current_default)
+
+    @classmethod
+    def check_copy_access(cls):
+        pool = Pool()
+        Config = pool.get('sale.configuration')
+        ModelData = pool.get('ir.model.data')
+        User = pool.get('res.user')
+
+        if not Transaction().user:
+            return
+        if not Config(1).restrict_sale_copy:
+            return
+        group_id = ModelData.get_id('lims_sale', 'group_sale_copy')
+        if group_id not in User.get_groups():
+            raise UserError(gettext('lims_sale.msg_sale_copy_not_allowed'))
 
     def check_method(self):
         super().check_method()

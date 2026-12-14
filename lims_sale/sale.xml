@@ -13,6 +13,14 @@
             <field name="group" ref="group_sale_services_completed_manual"/>
         </record>
 
+        <record model="res.group" id="group_sale_copy">
+            <field name="name">Duplicate sales</field>
+        </record>
+        <record model="res.user-res.group" id="user_admin_group_sale_copy">
+            <field name="user" ref="res.user_admin"/>
+            <field name="group" ref="group_sale_copy"/>
+        </record>
+
 <!-- Sale -->
 
         <record model="ir.ui.view" id="sale_view_form">

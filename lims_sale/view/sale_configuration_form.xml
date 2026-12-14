@@ -9,6 +9,10 @@
             <label name="sale_lines_filter_product_type_matrix"/>
             <field name="sale_lines_filter_product_type_matrix"/>
         </group>
+        <group id="restrict_sale_copy" colspan="2" col="2">
+            <label name="restrict_sale_copy"/>
+            <field name="restrict_sale_copy"/>
+        </group>
         <newline />
         <label name="email_quotation_subject"/>
         <field name="email_quotation_subject" colspan="3"/>

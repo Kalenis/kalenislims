@@ -117,6 +117,16 @@ msgctxt "field:sale.configuration,sale_lines_filter_product_type_matrix:"
 msgid "Filter Quotes by Product type and Matrix"
 msgstr "Filtrar Presupuestos por Tipo de producto y Matriz"
 
+msgctxt "field:sale.configuration,restrict_sale_copy:"
+msgid "Restrict sales duplication"
+msgstr "Restringir duplicación de presupuestos"
+
+msgctxt "help:sale.configuration,restrict_sale_copy:"
+msgid "Only users of the group \"Duplicate sales\" can duplicate sales"
+msgstr ""
+"Solo los usuarios del grupo \"Duplicar presupuestos\" pueden duplicar "
+"presupuestos"
+
 msgctxt "field:sale.line,additional_origin:"
 msgid "Origin of additional"
 msgstr "Origen de adicional"
@@ -394,6 +404,10 @@ msgctxt "model:ir.message,text:msg_sale_line_not_typified_method"
 msgid "The analysis \"%(analysis)s\" with method \"%(method)s\" is not typified for product type \"%(product_type)s\" and matrix \"%(matrix)s\"."
 msgstr "El análisis \"%(analysis)s\" con método \"%(method)s\" no está tipificado para tipo de producto \"%(product_type)s\" y matriz \"%(matrix)s\"."
 
+msgctxt "model:ir.message,text:msg_sale_copy_not_allowed"
+msgid "You do not have permission to duplicate sales."
+msgstr "No tiene permiso para duplicar presupuestos."
+
 msgctxt "model:ir.message,text:msg_services_without_quotation"
 msgid "This entry exceeds the amount of quoted services."
 msgstr "Este ingreso excede la cantidad de servicios presupuestados."
@@ -421,6 +435,10 @@ msgstr "Servicio - Línea de venta"
 msgctxt "model:res.group,name:group_sale_services_completed_manual"
 msgid "Manually complete services in sales"
 msgstr "Completar manualmente servicios en ventas"
+
+msgctxt "model:res.group,name:group_sale_copy"
+msgid "Duplicate sales"
+msgstr "Duplicar presupuestos"
 
 msgctxt "model:sale.clause.template,name:"
 msgid "Sale Clause Template"

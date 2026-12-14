@@ -22,5 +22,8 @@
         <record model="ir.message" id="msg_sale_line_all_analysis_excluded">
             <field name="text">At least one analysis of the service "%(analysis)s" must be quoted.</field>
         </record>
+        <record model="ir.message" id="msg_sale_copy_not_allowed">
+            <field name="text">You do not have permission to duplicate sales.</field>
+        </record>
     </data>
 </tryton>

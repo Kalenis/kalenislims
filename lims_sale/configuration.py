@@ -26,6 +26,8 @@ class SaleConfiguration(metaclass=PoolMeta):
         'Allow services without quotation')
     sale_lines_filter_product_type_matrix = fields.Boolean(
         'Filter Quotes by Product type and Matrix')
+    restrict_sale_copy = fields.Boolean('Restrict sales duplication',
+        help='Only users of the group "Duplicate sales" can duplicate sales')
 
     @staticmethod
     def default_allow_services_without_quotation():
@@ -33,6 +35,10 @@ class SaleConfiguration(metaclass=PoolMeta):
 
     @staticmethod
     def default_sale_lines_filter_product_type_matrix():
+        return False
+
+    @staticmethod
+    def default_restrict_sale_copy():
         return False
 
 
