@@ -6073,6 +6073,25 @@ class PlanificationWorksheetAnalysisReport(Report):
         return report_context
 
 
+def get_worksheet_line_comments(line_comments):
+    parts = [
+        line_comments['planification'],
+        line_comments['service'],
+        ' / '.join(line_comments['details']),
+        ]
+    if line_comments['legend']:
+        parts.append(line_comments['legend'])
+    return ' - '.join(parts)
+
+
+def merge_worksheet_detail_comments(record, line_comments, detail):
+    if (not detail.comments
+            or detail.comments in line_comments['details']):
+        return
+    line_comments['details'].append(detail.comments)
+    record['comments'] = get_worksheet_line_comments(line_comments)
+
+
 class PlanificationWorksheetMethodReport(Report):
     'Worksheet by Method'
     __name__ = 'lims.planification.worksheet_method.report'
@@ -6084,6 +6103,7 @@ class PlanificationWorksheetMethodReport(Report):
         report_context['company'] = report_context['user'].company
 
         objects = {}
+        lines_comments = {}
         for planification in records:
             if planification.state != 'confirmed':
                 continue
@@ -6124,6 +6144,7 @@ class PlanificationWorksheetMethodReport(Report):
                     concentration_level = (
                         notebook_line.concentration_level.description if
                         notebook_line.concentration_level else '')
+                    line_key = (date, p_key, number)
                     if (number not in objects[date]['professionals'][p_key][
                             'lines']):
                         number_parts = number.split('-')
@@ -6132,17 +6153,15 @@ class PlanificationWorksheetMethodReport(Report):
 
                         comments_planif = '. '.join(cls.get_planning_legend(
                             fraction, planification))
-                        if comments_planif:
-                            comments = '%s - %s - %s - %s' % (
-                                planification.comments or '',
-                                notebook_line.service.comments or '',
-                                detail.comments or '',
-                                comments_planif or '')
-                        else:
-                            comments = '%s - %s - %s' % (
-                                planification.comments or
-                                '', notebook_line.service.comments or '',
-                                detail.comments or '')
+                        lines_comments[line_key] = {
+                            'planification': planification.comments or '',
+                            'service': notebook_line.service.comments or '',
+                            'details': ([detail.comments]
+                                if detail.comments else []),
+                            'legend': comments_planif,
+                            }
+                        comments = get_worksheet_line_comments(
+                            lines_comments[line_key])
 
                         record = {
                             'order': order,
@@ -6173,6 +6192,10 @@ class PlanificationWorksheetMethodReport(Report):
                         objects[date]['professionals'][p_key]['lines'][
                             number] = record
                         objects[date]['professionals'][p_key]['total'] += 1
+                    else:
+                        merge_worksheet_detail_comments(
+                            objects[date]['professionals'][p_key]['lines'][
+                                number], lines_comments[line_key], detail)
                     if (notebook_line.method.id not in
                             objects[date]['professionals'][p_key]['lines'][
                             number]['methods']):
@@ -6252,6 +6275,7 @@ class PlanificationWorksheetReport(Report):
         report_context['company'] = report_context['user'].company
 
         objects = {}
+        lines_comments = {}
         for planification in records:
             if planification.state != 'confirmed':
                 continue
@@ -6301,6 +6325,7 @@ class PlanificationWorksheetReport(Report):
                     concentration_level = (
                         notebook_line.concentration_level.description if
                         notebook_line.concentration_level else '')
+                    line_key = (date, p_key, key, number)
                     if (number not in objects[date]['professionals'][p_key][
                             'analysis'][key]['lines']):
                         number_parts = number.split('-')
@@ -6309,17 +6334,15 @@ class PlanificationWorksheetReport(Report):
 
                         comments_planif = '. '.join(cls.get_planning_legend(
                             fraction, planification))
-                        if comments_planif:
-                            comments = '%s - %s - %s - %s' % (
-                                planification.comments or '',
-                                notebook_line.service.comments or '',
-                                detail.comments or '',
-                                comments_planif or '')
-                        else:
-                            comments = '%s - %s - %s' % (
-                                planification.comments or
-                                '', notebook_line.service.comments or '',
-                                detail.comments or '')
+                        lines_comments[line_key] = {
+                            'planification': planification.comments or '',
+                            'service': notebook_line.service.comments or '',
+                            'details': ([detail.comments]
+                                if detail.comments else []),
+                            'legend': comments_planif,
+                            }
+                        comments = get_worksheet_line_comments(
+                            lines_comments[line_key])
 
                         record = {
                             'order': order,
@@ -6352,6 +6375,11 @@ class PlanificationWorksheetReport(Report):
                         objects[date]['professionals'][p_key]['analysis'][key][
                             'lines'][number] = record
                         objects[date]['professionals'][p_key]['total'] += 1
+                    else:
+                        merge_worksheet_detail_comments(
+                            objects[date]['professionals'][p_key]['analysis'][
+                                key]['lines'][number],
+                            lines_comments[line_key], detail)
                     if (notebook_line.method.id not in
                             objects[date]['professionals'][p_key]['analysis'][
                             key]['lines'][number]['methods']):
