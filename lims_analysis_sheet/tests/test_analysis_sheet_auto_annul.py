@@ -41,9 +41,13 @@ class AutoAnnulTestCase(unittest.TestCase):
 
         class Data:
             @staticmethod
-            def search(domain):
-                return [NS(notebook_line=l)
-                    for l in current['sheet'].rows if l is not None]
+            def search(domain, count=False):
+                rows = [l for l in current['sheet'].rows if l is not None]
+                if ('notebook_line.annulled', '=', False) in domain:
+                    rows = [l for l in rows if not l.annulled]
+                if count:
+                    return len(rows)
+                return [NS(notebook_line=l) for l in rows]
 
         @contextlib.contextmanager
         def set_context(**kwargs):

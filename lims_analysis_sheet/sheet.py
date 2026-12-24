@@ -1311,11 +1311,15 @@ class AnalysisSheet(Workflow, ModelSQL, ModelView):
         for sheet in sheets:
             with Transaction().set_context(
                     lims_interface_table=sheet.compilation.table.id):
-                lines = Data.search([
+                domain = [
                     ('compilation', '=', sheet.compilation.id),
                     ('notebook_line', '!=', None),
-                    ])
-                if lines and all(l.notebook_line.annulled for l in lines):
+                    ]
+                if Data.search(domain + [
+                        ('notebook_line.annulled', '=', False),
+                        ], count=True):
+                    continue
+                if Data.search(domain, count=True):
                     to_annul.append(sheet)
         if to_annul:
             cls.annul(to_annul)
