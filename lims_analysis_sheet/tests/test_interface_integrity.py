@@ -86,6 +86,37 @@ class InterfaceIntegrityTestCase(ModuleTestCase):
             self.assertEqual(result, 'end')
 
     @with_transaction()
+    def test_cleanup_orphan_interface_rows(self):
+        pool = Pool()
+        AnalysisSheet = pool.get('lims.analysis_sheet')
+        Data = pool.get('lims.interface.data')
+
+        sheet, data_line, _ = self._find_interface_row_with_notebook_line()
+        if not data_line:
+            self.skipTest('No interface row with notebook line')
+
+        with Transaction().set_context(
+                lims_interface_table=sheet.compilation.table.id,
+                lims_interface_compilation=sheet.compilation.id,
+                lims_analysis_sheet=sheet.id):
+            orphan, = Data.create([{
+                'compilation': sheet.compilation.id,
+                'notebook_line': 999999999,
+                }])
+            orphan_id = orphan.id
+            rows_before = Data.search([
+                ('compilation', '=', sheet.compilation.id),
+                ], count=True)
+
+            AnalysisSheet.cleanup_orphan_interface_rows([sheet])
+
+            self.assertEqual(Data.search([('id', '=', orphan_id)]), [])
+            self.assertEqual(len(Data.search([('id', '=', data_line.id)])), 1)
+            self.assertEqual(Data.search([
+                ('compilation', '=', sheet.compilation.id),
+                ], count=True), rows_before - 1)
+
+    @with_transaction()
     def test_delete_notebook_line_cleans_interface(self):
         pool = Pool()
         Data = pool.get('lims.interface.data')

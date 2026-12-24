@@ -1518,14 +1518,23 @@ class AnalysisSheet(Workflow, ModelSQL, ModelView):
     def cleanup_orphan_interface_rows(cls, sheets):
         pool = Pool()
         Data = pool.get('lims.interface.data')
+        NotebookLine = pool.get('lims.notebook.line')
+        cursor = Transaction().connection.cursor()
+        notebook_line = NotebookLine.__table__()
         for sheet in sheets:
+            sql_table = Table(sheet.compilation.table.name)
+            sql_join = sql_table.join(notebook_line, 'LEFT',
+                condition=sql_table.notebook_line == notebook_line.id)
+            cursor.execute(*sql_join.select(sql_table.id,
+                where=((sql_table.compilation == sheet.compilation.id)
+                    & (sql_table.notebook_line != Null)
+                    & (notebook_line.id == Null))))
+            orphan_ids = [x[0] for x in cursor.fetchall()]
+            if not orphan_ids:
+                continue
             with Transaction().set_context(
                     lims_interface_table=sheet.compilation.table.id):
-                lines = Data.search([
-                    ('compilation', '=', sheet.compilation.id),
-                    ('notebook_line', '!=', None),
-                    ])
-                orphans = [l for l in lines if not l.notebook_line]
+                orphans = Data.browse(orphan_ids)
                 if orphans:
                     with Transaction().set_context(clean_start_date=False):
                         Data.delete(orphans)
