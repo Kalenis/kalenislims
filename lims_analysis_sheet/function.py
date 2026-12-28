@@ -6,6 +6,7 @@ import formulas
 import schedula
 from itertools import chain
 from decimal import Decimal
+from sql import Table
 
 from trytond.pool import Pool
 from trytond.transaction import Transaction
@@ -164,6 +165,37 @@ def get_nline_analysis(analysis_code, alias=None, notebook_line=None,
 custom_functions['NL'] = get_nline_analysis
 
 
+def _find_sheet_data(sheets, notebook_line):
+    '''
+    Return the interface table and the row of the notebook line
+    in the first of the given sheets that contains it
+    '''
+    cursor = Transaction().connection.cursor()
+
+    positions = {}
+    tables = {}
+    for position, sheet in enumerate(sheets):
+        compilation = sheet.compilation
+        positions[compilation.id] = position
+        tables[compilation.table.id] = compilation.table.name
+
+    found = None
+    for table_id, table_name in tables.items():
+        sql_table = Table(table_name)
+        cursor.execute(*sql_table.select(
+            sql_table.compilation, sql_table.id,
+            where=(sql_table.notebook_line == notebook_line.id)))
+        for compilation_id, data_id in cursor.fetchall():
+            if compilation_id not in positions:
+                continue
+            candidate = (positions[compilation_id], data_id, table_id)
+            if found is None or candidate < found:
+                found = candidate
+    if not found:
+        return None, None
+    return found[2], found[1]
+
+
 def get_sheet_analysis(analysis_code, alias=None, notebook_line=None,
         method_code=None):
     pool = Pool()
@@ -221,25 +253,18 @@ def get_sheet_analysis(analysis_code, alias=None, notebook_line=None,
             ('template', '=', template_id),
             ('state', 'in', ['draft', 'active', 'validated'])
             ], order=[('id', 'DESC')])
-    for s in sheets:
-        with Transaction().set_context(
-                lims_interface_table=s.compilation.table.id):
-            lines = Data.search([
-                ('compilation', '=', s.compilation.id),
-                ('notebook_line', '=', nline.id),
-                ], limit=1)
-            target_line = lines and lines[0] or None
-            if not target_line:
-                continue
+    table_id, data_id = _find_sheet_data(sheets, nline)
+    if not data_id:
+        return None
 
-            target_field = alias or _get_result_column(
-                s.compilation.table.id)
-            if not hasattr(target_line, target_field):
-                return None
+    with Transaction().set_context(lims_interface_table=table_id):
+        target_line, = Data.search([('id', '=', data_id)])
 
-            return getattr(target_line, target_field)
+        target_field = alias or _get_result_column(table_id)
+        if not hasattr(target_line, target_field):
+            return None
 
-    return None
+        return getattr(target_line, target_field)
 
 
 custom_functions['XS_A'] = get_sheet_analysis
