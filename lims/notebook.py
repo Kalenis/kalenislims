@@ -1380,15 +1380,17 @@ class NotebookLine(ModelSQL, ModelView):
             ('id', 'in', referral_ids),
             ])
         for referral in referrals:
-            if cls.search_count([
-                    ('analysis_detail.referral', '=', referral.id),
-                    ('annulled', '=', False),
-                    ('result', 'in', [None, '']),
-                    ('literal_result', 'in', [None, '']),
-                    ['OR', ('result_modifier', '=', None),
-                        ('result_modifier.code', 'not in',
-                        ['d', 'nd', 'pos', 'neg', 'ni', 'abs', 'pre', 'na'])],
-                    ]) == 0:
+            # literal_result is translatable, so filtering it in the domain
+            # scans all its translations once per line
+            lines_without_result = cls.search([
+                ('analysis_detail.referral', '=', referral.id),
+                ('annulled', '=', False),
+                ('result', 'in', [None, '']),
+                ['OR', ('result_modifier', '=', None),
+                    ('result_modifier.code', 'not in',
+                    ['d', 'nd', 'pos', 'neg', 'ni', 'abs', 'pre', 'na'])],
+                ])
+            if all(l.literal_result for l in lines_without_result):
                 Referral.write([referral], {'state': 'done'})
 
     @classmethod
