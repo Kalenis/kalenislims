@@ -31,6 +31,10 @@ msgctxt "field:lims.entry.relate_sale.start,analyses:"
 msgid "Analyses"
 msgstr "Análisis"
 
+msgctxt "field:lims.entry.relate_sale.start,invoice_party:"
+msgid "Invoice party"
+msgstr "Entidad de facturación"
+
 msgctxt "field:lims.entry.relate_sale.start,matrices:"
 msgid "Matrices"
 msgstr "Matrices"

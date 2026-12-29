@@ -29,6 +29,7 @@ class RelateSaleStart(ModelView):
     __name__ = 'lims.entry.relate_sale.start'
 
     party = fields.Many2One('party.party', 'Party')
+    invoice_party = fields.Many2One('party.party', 'Invoice party')
     product_types = fields.Many2Many('lims.product.type', None, None,
         'Product types')
     matrices = fields.Many2Many('lims.matrix', None, None,
@@ -47,8 +48,8 @@ class RelateSaleStart(ModelView):
     def default_sale_lines_filter_product_type_matrix():
         return False
 
-    @fields.depends('party', 'product_types', 'matrices', 'analyses',
-        'sale_lines_filter_product_type_matrix')
+    @fields.depends('party', 'invoice_party', 'product_types', 'matrices',
+        'analyses', 'sale_lines_filter_product_type_matrix')
     def on_change_with_sale_lines_domain(self, name=None):
         cursor = Transaction().connection.cursor()
         pool = Pool()
@@ -69,9 +70,13 @@ class RelateSaleStart(ModelView):
             return []
         product_ids = [x[0] for x in res]
 
+        party_ids = [self.party.id]
+        if self.invoice_party:
+            party_ids.append(self.invoice_party.id)
+
         today = Date.today()
         clause = [
-            ('sale.party', '=', self.party.id),
+            ('sale.party', 'in', party_ids),
             ('sale.invoice_method', '=', 'service'),
             ('sale.expiration_date', '>=', today),
             ('sale.state', 'in', [
@@ -110,12 +115,15 @@ class RelateSale(Wizard):
     def default_start(self, fields):
         defaults = {
             'party': None,
+            'invoice_party': None,
             'product_types': [],
             'matrices': [],
             'analyses': [],
             }
         entry = self.record
         defaults['party'] = entry.party.id
+        if entry.invoice_party:
+            defaults['invoice_party'] = entry.invoice_party.id
         for sample in entry.samples:
             defaults['product_types'].append(sample.product_type.id)
             defaults['matrices'].append(sample.matrix.id)
