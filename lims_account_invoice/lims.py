@@ -175,6 +175,67 @@ class Fraction(metaclass=PoolMeta):
     __name__ = 'lims.fraction'
 
     @classmethod
+    def write(cls, *args):
+        not_invoiceable = set()
+        actions = iter(args)
+        for fractions, vals in zip(actions, actions):
+            if vals.get('type'):
+                not_invoiceable.update(
+                    cls._get_not_invoiceable_fractions(fractions))
+        super().write(*args)
+        actions = iter(args)
+        for fractions, vals in zip(actions, actions):
+            if vals.get('type'):
+                cls.delete_not_invoiceable_lines(fractions)
+        if not_invoiceable:
+            cls.create_missing_invoice_lines(not_invoiceable)
+
+    @classmethod
+    def _get_not_invoiceable_fractions(cls, fractions):
+        with Transaction().set_context(_check_access=False):
+            return [f.id for f in cls.browse(fractions)
+                if not f.type.invoiceable]
+
+    @classmethod
+    def create_missing_invoice_lines(cls, fractions_ids):
+        """
+        Create the lines of the fractions that became invoiceable after
+        the moment when the lines are created
+        """
+        with Transaction().set_context(_check_access=False):
+            fractions = [f for f in cls.browse(sorted(fractions_ids))
+                if f.type.invoiceable
+                and (f.confirmed or f.sample.entry.state == 'pending')]
+        if fractions:
+            cls.create_invoice_lines(fractions)
+
+    @classmethod
+    def delete_not_invoiceable_lines(cls, fractions):
+        pool = Pool()
+        Service = pool.get('lims.service')
+        InvoiceLine = pool.get('account.invoice.line')
+
+        fractions_ids = cls._get_not_invoiceable_fractions(fractions)
+        if not fractions_ids:
+            return
+        with Transaction().set_context(_check_access=False):
+            services = Service.search([('fraction', 'in', fractions_ids)])
+            if not services:
+                return
+            clause = [
+                ('origin', 'in', [str(s) for s in services]),
+                ('invoice', '=', None),
+                ]
+            # from lims_invoice_settlement
+            if hasattr(InvoiceLine, 'settlement'):
+                clause.append(('settlement', '=', None))
+                clause.append(('settlement_target', '=', None))
+            lines = InvoiceLine.search(clause)
+            if lines:
+                with Transaction().set_context(delete_service=True):
+                    InvoiceLine.delete(lines)
+
+    @classmethod
     def confirm(cls, fractions):
         fractions_to_invoice = [f for f in fractions if
             f.sample.entry.state != 'pending']

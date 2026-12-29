@@ -6,6 +6,8 @@ import unittest
 import trytond.tests.test_tryton
 from trytond.tests.test_tryton import ModuleTestCase
 
+from . import test_fraction_type
+
 
 class LimsTestCase(ModuleTestCase):
     'Test lims_account_invoice module'
@@ -16,4 +18,5 @@ def suite():
     suite = trytond.tests.test_tryton.suite()
     suite.addTests(unittest.TestLoader().loadTestsFromTestCase(
             LimsTestCase))
+    suite.addTests(test_fraction_type.suite())
     return suite
