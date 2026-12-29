@@ -17,7 +17,7 @@ from trytond.pool import PoolMeta, Pool
 from trytond.pyson import Eval, Bool, If
 from trytond.transaction import Transaction
 from trytond.config import config as tconfig
-from trytond.tools import get_smtp_server
+from trytond.tools import get_smtp_server, grouped_slice
 from trytond.exceptions import UserError, UserWarning
 from trytond.i18n import gettext
 from trytond.modules.lims_report_html.html_template import LimsReport
@@ -1167,24 +1167,31 @@ class SaleLine(metaclass=PoolMeta):
             return new_sale_lines
         return super().copy(sale_lines, default=current_default)
 
-    def get_services_returned(self, name):
-        pool = Pool()
-        SaleLine = pool.get('sale.line')
+    @classmethod
+    def get_services_returned(cls, lines, name):
+        result = {line.id: 0 for line in lines}
+        sales = {line.sale.id for line in lines if line.product and line.sale}
+        if not sales:
+            return result
 
-        if not self.product:
-            return 0
+        returned = {}
+        for sub_ids in grouped_slice(sales):
+            return_lines = cls.search([
+                ('sale.origin', 'in', ['sale.sale,%s' % i for i in sub_ids]),
+                ('sale.state', 'in', [
+                    'confirmed', 'processing', 'done',
+                    ]),
+                ('product', '!=', None),
+                ])
+            for line in return_lines:
+                key = (line.sale.origin.id, line.product.id)
+                returned[key] = returned.get(key, 0) + abs(line.quantity)
 
-        res = 0
-        return_lines = SaleLine.search([
-            ('sale.origin', '=', '%s,%s' % (self.sale.__name__, self.sale.id)),
-            ('sale.state', 'in', [
-                'confirmed', 'processing', 'done',
-                ]),
-            ('product', '=', self.product),
-            ])
-        for line in return_lines:
-            res += abs(line.quantity)
-        return res
+        for line in lines:
+            if line.product and line.sale:
+                result[line.id] = returned.get(
+                    (line.sale.id, line.product.id), 0)
+        return result
 
     @fields.depends('unlimited_quantity', 'quantity', 'services',
         'services_returned')
