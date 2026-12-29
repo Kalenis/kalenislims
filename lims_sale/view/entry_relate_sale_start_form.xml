@@ -9,4 +9,5 @@
     <field name="matrices" invisible="1"/>
     <field name="analyses" invisible="1"/>
     <field name="party" invisible="1"/>
+    <field name="invoice_party" invisible="1"/>
 </form>
