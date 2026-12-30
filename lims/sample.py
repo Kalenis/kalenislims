@@ -954,6 +954,7 @@ class Service(ModelSQL, ModelView):
                     existing_aditional = Service.search([
                         ('fraction', '=', fraction_id),
                         ('analysis', '=', analysis_id),
+                        ('annulled', '=', False),
                         ])
                     if existing_aditional:
                         Service.write(existing_aditional, {
@@ -964,6 +965,8 @@ class Service(ModelSQL, ModelView):
                     if EntryDetailAnalysis.search([
                             ('fraction', '=', fraction_id),
                             ('analysis', '=', analysis_id),
+                            ('state', '!=', 'annulled'),
+                            ('service.annulled', '=', False),
                             ]):
                         continue
                     services_default.append({
